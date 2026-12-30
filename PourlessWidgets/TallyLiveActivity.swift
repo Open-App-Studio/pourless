@@ -28,6 +28,7 @@ struct TallyLiveActivity: Widget {
     /// The app icon on the left and the count on the right, in every size, so
     /// the island grows and shrinks without things trading places.
     static func island(_ context: ActivityViewContext<TallyAttributes>) -> DynamicIsland {
+        TallyDrawing.announce()
         let state = context.state
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {

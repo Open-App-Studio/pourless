@@ -41,6 +41,24 @@ enum TallyButton {
     static let removeKey = "remove"
 }
 
+/// Tells the app that the extension is drawing a tally. It is a Darwin notification: it carries no
+/// data, stays on the iPhone and only reaches the app if iOS is letting it run at that moment.
+enum TallyDrawing {
+    private static let name = CFNotificationName("io.github.dudo50.pourless.tally-drawing" as CFString)
+
+    static func announce() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
+    }
+
+    #if !WIDGET_EXTENSION
+    static func observe() {
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
+            Task { @MainActor in LiveTally.shared.isBeingDrawn() }
+        }, name.rawValue, nil, .deliverImmediately)
+    }
+    #endif
+}
+
 /// Adds or removes one drink from the tally.
 struct ChangeTallyIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Change live tally"

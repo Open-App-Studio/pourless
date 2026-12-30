@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import Observation
+import UIKit
 
 /// Starts, schedules, updates and ends the Live Activity that counts drinks
 /// from the Lock Screen and the Dynamic Island. Nothing is sent to a server:
@@ -29,6 +30,10 @@ final class LiveTally {
     /// How long iOS keeps the pop-up open in the Dynamic Island. It counts from the moment the
     /// tally starts, not from when it is drawn, and an app can't choose a longer time.
     private let popUpLength: TimeInterval = 6
+    /// A tally drawn later than this after its start gets the full pop-up time again.
+    private let slowDrawing: TimeInterval = 1.5
+    /// How long after the start the app waits for the tally to be drawn.
+    private let longestDrawing: TimeInterval = 15
     /// How long after a tap iOS may take to hand it to the app.
     private let tapDelay: TimeInterval = 4
     /// Runs the work one job at a time, so overlapping refreshes can't schedule a tally twice.
@@ -37,6 +42,10 @@ final class LiveTally {
     @ObservationIgnored private var sent: [String: TallyAttributes.ContentState] = [:]
     /// When the pop-up of a tally closes after the last tap on it, by activity id.
     @ObservationIgnored private var renewedUntil: [String: Date] = [:]
+    /// Tallies whose start the app is waiting for, by activity id.
+    @ObservationIgnored private var followed: Set<String> = []
+    /// When the extension last drew a tally while the app was awake.
+    @ObservationIgnored private var drawnAt: Date?
 
     /// When the app last started a tally itself (before iOS 26), in seconds since 1970; 0 if never.
     private var startedAt: TimeInterval {
@@ -142,6 +151,7 @@ final class LiveTally {
                 break // iOS limits how many can wait; the rest get scheduled on a later refresh.
             }
         }
+        followPopUps()
         refreshRunning()
     }
     #endif
@@ -207,16 +217,53 @@ final class LiveTally {
     /// False for a tally opened by hand, which stays open by itself.
     private func needsMoreTime(_ activity: Activity<TallyAttributes>) -> Bool {
         guard activity.activityState == .active else { return false }
-        let closes: Date
-        if let renewed = renewedUntil[activity.id] {
-            closes = renewed
-        } else if let reminder = activity.attributes.slot.split(separator: " ").last.flatMap({ TimeInterval($0) }) {
-            closes = Date(timeIntervalSince1970: reminder - headStart + popUpLength)
-        } else {
-            return false
-        }
+        guard let closes = renewedUntil[activity.id] ?? popUpStart(activity)?.addingTimeInterval(popUpLength) else { return false }
         return (-tapDelay ..< popUpLength / 2).contains(closes.timeIntervalSinceNow)
     }
+
+    /// When a tally that came with a reminder popped up; nil for one started straight away.
+    private func popUpStart(_ activity: Activity<TallyAttributes>) -> Date? {
+        activity.attributes.slot.split(separator: " ").last.flatMap { TimeInterval($0) }
+            .map { Date(timeIntervalSince1970: $0 - headStart) }
+    }
+
+    /// Follows the scheduled tallies, so the pop-up gets its full time even if drawing takes long.
+    ///
+    /// iOS counts that time from the start, and drawing the first tally of the day can take most of
+    /// it. It also wakes the app, or launches it, as a scheduled tally starts. The app then stays
+    /// awake until the extension draws, and asks for the pop-up again.
+    @MainActor
+    func followPopUps() {
+        for activity in Activity<TallyAttributes>.activities where !followed.contains(activity.id) && popUpStart(activity) != nil {
+            followed.insert(activity.id)
+            // In the background the app gets little processor time, and every tenth of a second counts here.
+            Task(priority: .userInitiated) { @MainActor in
+                if activity.activityState != .active {
+                    for await state in activity.activityStateUpdates where state == .active { break }
+                }
+                await waitForDrawing(of: activity)
+            }
+        }
+    }
+
+    @MainActor
+    private func waitForDrawing(of activity: Activity<TallyAttributes>) async {
+        guard let start = popUpStart(activity), Date() < start.addingTimeInterval(longestDrawing) else { return }
+        let awake = UIApplication.shared.beginBackgroundTask(withName: "Live tally")
+        defer { UIApplication.shared.endBackgroundTask(awake) }
+        while drawnAt.map({ $0 < start }) ?? true {
+            guard Date() < start.addingTimeInterval(longestDrawing) else { return }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        guard Date() > start.addingTimeInterval(slowDrawing), renewedUntil[activity.id] == nil,
+              activity.activityState == .active, UIApplication.shared.applicationState == .background else { return }
+        renewedUntil[activity.id] = Date().addingTimeInterval(popUpLength)
+        await activity.update(activity.content, alertConfiguration: Self.popUpAlert)
+    }
+
+    /// Called when the extension draws a tally.
+    @MainActor
+    func isBeingDrawn() { drawnAt = Date() }
 
     /// `tapped` is the day whose − or + was just pressed, if that is why the tallies change.
     @MainActor

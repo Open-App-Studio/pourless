@@ -15,7 +15,7 @@ struct SettingsView: View {
     @State private var backup: BackupDocument?
     @State private var alert: String?
 
-    static let sourceURL = URL(string: "https://github.com/dudo50/pourless")!
+    static let sourceURL = URL(string: "https://github.com/Open-App-Studio/pourless")!
 
     var body: some View {
         @Bindable var settings = settings

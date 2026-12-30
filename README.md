@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dudo50/pourless/actions/workflows/build.yml"><img src="https://github.com/dudo50/pourless/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+  <a href="https://github.com/Open-App-Studio/pourless/actions/workflows/build.yml"><img src="https://github.com/Open-App-Studio/pourless/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
   <img src="https://img.shields.io/badge/iOS-18%2B-2F5D50?logo=apple" alt="iOS 18 or later">
   <img src="https://img.shields.io/badge/SwiftUI-100%25-5A957A?logo=swift&amp;logoColor=white" alt="Written in SwiftUI">
   <img src="https://img.shields.io/badge/languages-51-EDC66A" alt="51 languages">
   <img src="https://img.shields.io/badge/tracking-none-E08A55" alt="No tracking">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/dudo50/pourless?color=A7432F" alt="MIT license"></a>
-  <a href="https://github.com/dudo50/pourless/stargazers"><img src="https://img.shields.io/github/stars/dudo50/pourless?style=social" alt="GitHub stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Open-App-Studio/pourless?color=A7432F" alt="MIT license"></a>
+  <a href="https://github.com/Open-App-Studio/pourless/stargazers"><img src="https://img.shields.io/github/stars/Open-App-Studio/pourless?style=social" alt="GitHub stars"></a>
 </p>
 
 <p align="center">
@@ -87,7 +87,7 @@ All text is translated into **51 languages**, covering every system language in 
 
 Arabic, Bangla, Bulgarian, Catalan, Chinese (Simplified), Chinese (Traditional), Chinese (Hong Kong), Croatian, Czech, Danish, Dutch, English, Finnish, French, French (Canada), German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Kannada, Kazakh, Korean, Lithuanian, Malay, Malayalam, Marathi, Norwegian Bokmål, Odia, Polish, Portuguese (Brazil), Portuguese (Portugal), Punjabi, Romanian, Russian, Slovak, Slovenian, Spanish, Spanish (Latin America), Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese.
 
-Arabic, Hebrew and Urdu use right-to-left layouts. Many translations haven't been checked by a native speaker yet. If you spot something awkward in your language, please [open a translation issue](https://github.com/dudo50/pourless/issues/new?template=translation.yml) or send a pull request.
+Arabic, Hebrew and Urdu use right-to-left layouts. Many translations haven't been checked by a native speaker yet. If you spot something awkward in your language, please [open a translation issue](https://github.com/Open-App-Studio/pourless/issues/new?template=translation.yml) or send a pull request.
 
 ## Privacy
 

@@ -4,8 +4,8 @@
 # Run once from the repository folder, signed in with `gh auth login`.
 set -euo pipefail
 
-REPO="dudo50/pourless"
-SITE="https://dudo50.github.io/pourless/"
+REPO="Open-App-Studio/pourless"
+SITE="https://open-app-studio.github.io/pourless/"
 
 gh repo edit "$REPO" \
   --description "Private alcohol tracker & dry-day calendar for iPhone. Log dry days in one tap, count drinks, see streaks. Offline, no account, no ads. SwiftUI, 51 languages." \

@@ -53,9 +53,10 @@ If Pourless is useful to you, a ⭐ on GitHub helps other people find it.
 - **Log your way.** Count drink types, or only how many drinks you had. Turn the note field off if you don't use it. The welcome screen asks, and Settings can change it later.
 - **Quick tally.** Tap +1 for a drink type while you're out, straight from the Today screen. If you only count, it's a single **Add a drink** button.
 - **Live tally.** A count of the day's drinks with − and + buttons, so you can add a drink without opening the app. It's on by default wherever iOS supports Live Activities; elsewhere you get the normal reminder. To turn it off, switch off **Live Activities** for Pourless in iOS Settings.
-  - On iOS 26 and later it pops up with your daily reminder: it opens in the Dynamic Island, then stays on the Lock Screen. It isn't there before the reminder, and the Dynamic Island stays empty once the pop-up closes. Press and hold the island to open the tally again. The ✕ on the Lock Screen closes it for the day.
+  - On iOS 26 and later it pops up with your daily reminder: it opens in the Dynamic Island, then stays on the Lock Screen and in the island, which shows the app icon and the day's count. It isn't there before the reminder. Press and hold the island to open the tally again.
   - On iPhones without a Dynamic Island (iPhone SE, iPhone 11 to 13, iPhone 14 and 14 Plus, iPhone 16e and 17e), the pop-up appears at the top of the screen and then stays on the Lock Screen.
-  - On iOS 18 to 25, where apps can't schedule a Live Activity, it appears on the Lock Screen when you open Pourless. The ✕ closes it for the day.
+  - On iOS 18 to 25, where apps can't schedule a Live Activity, it appears on the Lock Screen and in the Dynamic Island when you open Pourless.
+  - Swipe it away on the Lock Screen to close it for the day, like any Live Activity.
   - It also shows in the Smart Stack of a paired Apple Watch (watchOS 11).
 - **Colour calendar.** Every day becomes a dot coloured by how much you drank. Switch between month and year view, and swipe between months.
 - **Your own scale.** You decide how many drinks count as light, moderate or heavy. Pick from three palettes: Grove, Dusk and Ember.

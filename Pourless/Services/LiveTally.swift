@@ -11,8 +11,8 @@ import Observation
 ///
 /// From iOS 26 the tally is scheduled to pop up with each daily reminder and is
 /// not there the rest of the day. Earlier versions can't schedule one, so there
-/// it starts when the app is opened and stays until it is closed for the day.
-/// Either way it leaves the compact Dynamic Island empty.
+/// it starts when the app is opened. Either way it stays on the Lock Screen and
+/// in the Dynamic Island until it is swiped away or iOS ends it.
 @Observable
 final class LiveTally {
     static let shared = LiveTally()
@@ -26,11 +26,17 @@ final class LiveTally {
     /// Runs the work one job at a time, so overlapping refreshes can't schedule a tally twice.
     @ObservationIgnored private var queue: Task<Void, Never>?
 
-    /// The day whose tally was closed with the ✕, so opening the app again that day
+    /// When the app last started a tally itself (before iOS 26), in seconds since 1970; 0 if never.
+    private var startedAt: TimeInterval {
+        get { UserDefaults.standard.double(forKey: "liveTallyStartedAt") }
+        set { UserDefaults.standard.set(newValue, forKey: "liveTallyStartedAt") }
+    }
+
+    /// The day whose tally was swiped away, so opening the app again that day
     /// doesn't bring it back. Only needed before iOS 26, where the app starts it.
-    private var closedDay: String? {
-        get { UserDefaults.standard.string(forKey: "liveTallyClosedDay") }
-        set { UserDefaults.standard.set(newValue, forKey: "liveTallyClosedDay") }
+    private var dismissedDay: String? {
+        get { UserDefaults.standard.string(forKey: "liveTallyDismissedDay") }
+        set { UserDefaults.standard.set(newValue, forKey: "liveTallyDismissedDay") }
     }
 
     /// False where Live Activities aren't supported or are turned off for Pourless in iOS Settings.
@@ -46,28 +52,25 @@ final class LiveTally {
         return false
     }
 
-    /// The ✕ on the Lock Screen: closes the tally for its day. Later days still get theirs.
-    @MainActor
-    func close() async {
-        for activity in Activity<TallyAttributes>.activities where !Self.isScheduled(activity) {
-            closedDay = activity.attributes.day
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
-        refreshRunning()
-    }
-
     /// Called when the app comes to the front. Before iOS 26, keeps a tally for
-    /// today running unless it was closed (iOS ends each one after 8 hours, and at
-    /// midnight the day moves on). From iOS 26 `sync()` does the scheduling.
+    /// today running unless it was swiped away (iOS ends each one after 8 hours, and
+    /// at midnight the day moves on). From iOS 26 `sync()` does the scheduling.
     func resume() {
         guard !Self.popsUpWithReminder, AppSettings.shared.hasOnboarded else { return }
         enqueue { [self] in
             let today = DayKey.today
-            guard closedDay != today.string else { return }
+            guard isAllowed, dismissedDay != today.string else { return }
             let running = Activity<TallyAttributes>.activities.contains {
                 $0.activityState == .active && $0.attributes.day == today.string
             }
-            if !running { start(day: today) }
+            guard !running else { return }
+            // Gone before iOS would have ended it: it was swiped off the Lock Screen.
+            let started = Date(timeIntervalSince1970: startedAt)
+            if DayKey(started) == today, Date() < started.addingTimeInterval(lifetime) {
+                dismissedDay = today.string
+                return
+            }
+            start(day: today)
         }
     }
 
@@ -153,6 +156,7 @@ final class LiveTally {
         } catch {
             return
         }
+        startedAt = Date().timeIntervalSince1970
         Task {
             for activity in previous {
                 await activity.end(nil, dismissalPolicy: .immediate)
@@ -160,14 +164,6 @@ final class LiveTally {
             refreshRunning()
         }
         isRunning = true
-    }
-
-    /// A tally waiting for its reminder (iOS 26 and later).
-    private static func isScheduled(_ activity: Activity<TallyAttributes>) -> Bool {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) { return activity.activityState == .pending }
-        #endif
-        return false
     }
 
     /// Called from the Live Activity buttons.
@@ -252,7 +248,6 @@ final class LiveTally {
         var labels: [String: String] = [
             TallyButton.any: String(localized: "Add a drink"),
             TallyButton.removeKey: String(localized: "Remove one"),
-            TallyButton.endKey: String(localized: "Stop live tally"),
         ]
         for type in DrinkType.allCases {
             labels[type.rawValue] = String(localized: "Add one: \(String(localized: type.name))")

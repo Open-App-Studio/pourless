@@ -39,7 +39,6 @@ enum TallyButton {
     /// A drink with no type, for people who only count the total.
     static let any = "any"
     static let removeKey = "remove"
-    static let endKey = "end"
 }
 
 /// Adds or removes one drink from the tally.
@@ -62,21 +61,6 @@ struct ChangeTallyIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         #if !WIDGET_EXTENSION
         await LiveTally.shared.apply(day: day, drink: drink, change: change)
-        #endif
-        return .result()
-    }
-}
-
-/// Ends the Live Activity.
-struct EndTallyIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "End live tally"
-    static let isDiscoverable = false
-
-    init() {}
-
-    func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
-        await LiveTally.shared.close()
         #endif
         return .result()
     }

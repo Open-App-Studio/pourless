@@ -1,6 +1,7 @@
 // Draws the Pourless app icon and in-app logo with Core Graphics.
 // Usage: swift scripts/make-icon.swift <output-dir>
-// Writes AppIcon.png (1024 px, opaque) and Logo.png (512 px, rounded, transparent corners).
+// Writes AppIcon.png (1024 px, opaque), Logo.png (512 px, rounded, transparent corners)
+// and TallyIcon@2x/@3x.png (the rounded logo at 40 points, for the Live Activity).
 
 import AppKit
 import CoreGraphics
@@ -75,3 +76,6 @@ func writePNG(_ image: CGImage, to url: URL) {
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
 writePNG(drawIcon(size: 1024, rounded: false), to: out.appendingPathComponent("AppIcon.png"))
 writePNG(drawIcon(size: 512, rounded: true), to: out.appendingPathComponent("Logo.png"))
+for scale in [2, 3] {
+    writePNG(drawIcon(size: 40 * scale, rounded: true), to: out.appendingPathComponent("TallyIcon@\(scale)x.png"))
+}

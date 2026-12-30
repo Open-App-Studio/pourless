@@ -12,7 +12,7 @@ struct PourlessWidgets: WidgetBundle {
 
 /// The live drink tally: a Lock Screen banner on every iPhone, the Dynamic
 /// Island on models that have one, and the Smart Stack of a paired Apple Watch
-/// (watchOS 11). Kept to one row: −1, the count, +1.
+/// (watchOS 11). It has no close button: people swipe it away, like any Live Activity.
 struct TallyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TallyAttributes.self) { context in
@@ -25,29 +25,46 @@ struct TallyLiveActivity: Widget {
         .supplementalActivityFamilies([.small])
     }
 
+    /// The app icon on the left and the count on the right, in every size, so
+    /// the island grows and shrinks without things trading places.
     static func island(_ context: ActivityViewContext<TallyAttributes>) -> DynamicIsland {
-            let state = context.state
-            return DynamicIsland {
-                // One row under the camera: −1, the count, +1.
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack(alignment: .center, spacing: 22) {
-                        MinusButton(context: context)
-                        CountBadge(state: state, size: 50)
-                            .accessibilityLabel(Text(verbatim: state.totalText))
-                        PlusButton(context: context)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            } compactLeading: {
-                // Left empty on purpose: the tally opens in the island when it pops
-                // up with the reminder (or on a long press), and otherwise keeps out of the way.
-                EmptyView()
-            } compactTrailing: {
-                EmptyView()
-            } minimal: {
-                EmptyView()
+        let state = context.state
+        return DynamicIsland {
+            DynamicIslandExpandedRegion(.leading) {
+                TallyIcon(size: 40)
+                    .padding(.leading, 6)
             }
-            .keylineTint(Color(hex: state.tint))
+            DynamicIslandExpandedRegion(.trailing) {
+                CountBadge(state: state, size: 40)
+                    .padding(.trailing, 6)
+            }
+            DynamicIslandExpandedRegion(.center) {
+                VStack(spacing: 2) {
+                    Text(verbatim: context.attributes.title)
+                        .font(.subheadline.weight(.semibold))
+                    Text(verbatim: state.detail)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+            DynamicIslandExpandedRegion(.bottom) {
+                HStack(spacing: 10) {
+                    MinusButton(context: context, size: 44, wide: true)
+                    PlusButton(context: context, size: 44, wide: true)
+                }
+                .padding(.top, 6)
+            }
+        } compactLeading: {
+            TallyIcon(size: 24)
+        } compactTrailing: {
+            CountBadge(state: state, size: 24, fontScale: 0.6)
+        } minimal: {
+            // Next to another app's Live Activity there is only room for one: the count says more.
+            CountBadge(state: state, size: 24, fontScale: 0.6)
+        }
+        .keylineTint(Color(hex: state.tint))
     }
 }
 
@@ -90,7 +107,6 @@ private struct LockScreenTally: View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
                 CountBadge(state: state, size: 48)
-                    .accessibilityLabel(Text(verbatim: state.totalText))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: context.attributes.title)
                         .font(.headline)
@@ -101,7 +117,6 @@ private struct LockScreenTally: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                EndButton(context: context)
             }
             HStack(spacing: 10) {
                 MinusButton(context: context, size: 44, wide: true)
@@ -113,19 +128,34 @@ private struct LockScreenTally: View {
     }
 }
 
+/// The app icon. The image is 40 points, as large as it is ever drawn here: iOS
+/// can refuse to show a Live Activity whose images are bigger than their place.
+private struct TallyIcon: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("TallyIcon")
+            .resizable()
+            .frame(width: size, height: size)
+            .accessibilityLabel(Text(verbatim: "Pourless"))
+    }
+}
+
 /// The day's total in the colour of its level, like a day in the app's calendar.
 private struct CountBadge: View {
     let state: TallyAttributes.ContentState
     let size: CGFloat
+    var fontScale: CGFloat = 0.42
 
     var body: some View {
         Text(state.total, format: .number)
-            .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+            .font(.system(size: size * fontScale, weight: .bold, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(Color(hex: state.onTint))
             .contentTransition(.numericText())
             .frame(width: size, height: size)
             .background(Color(hex: state.tint), in: Circle())
+            .accessibilityLabel(Text(verbatim: state.totalText))
     }
 }
 
@@ -185,21 +215,6 @@ private struct PlusButton: View {
             size: size,
             wide: wide
         )
-    }
-}
-
-private struct EndButton: View {
-    let context: ActivityViewContext<TallyAttributes>
-
-    var body: some View {
-        Button(intent: EndTallyIntent()) {
-            Image(systemName: "xmark")
-                .font(.caption.weight(.bold))
-                .frame(width: 30, height: 30)
-                .background(.white.opacity(0.14), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: context.attributes.labels[TallyButton.endKey] ?? "×"))
     }
 }
 

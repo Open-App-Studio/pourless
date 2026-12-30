@@ -4,9 +4,9 @@ Thanks for helping. Pourless is small on purpose, so the best contributions keep
 
 ## Ways to help
 
-- **Fix a translation.** All text lives in `Pourless/Localizable.xcstrings` (51 languages). Many were written without a native speaker's review. Open the file in Xcode, find your language, and correct anything that reads awkwardly. A pull request is ideal; a [translation issue](https://github.com/dudo50/pourless/issues/new?template=translation.yml) with the better wording is fine too.
-- **Report a bug.** Use the [bug report form](https://github.com/dudo50/pourless/issues/new?template=bug_report.yml) and include your iPhone model and iOS version. Layouts differ a lot between an iPhone SE, a Pro Max and an unfolded iPhone Duo.
-- **Suggest a feature.** Use the [feature request form](https://github.com/dudo50/pourless/issues/new?template=feature_request.yml). Ideas that need an account, a server or analytics won't fit the app.
+- **Fix a translation.** All text lives in `Pourless/Localizable.xcstrings` (51 languages). Many were written without a native speaker's review. Open the file in Xcode, find your language, and correct anything that reads awkwardly. A pull request is ideal; a [translation issue](https://github.com/Open-App-Studio/pourless/issues/new?template=translation.yml) with the better wording is fine too.
+- **Report a bug.** Use the [bug report form](https://github.com/Open-App-Studio/pourless/issues/new?template=bug_report.yml) and include your iPhone model and iOS version. Layouts differ a lot between an iPhone SE, a Pro Max and an unfolded iPhone Duo.
+- **Suggest a feature.** Use the [feature request form](https://github.com/Open-App-Studio/pourless/issues/new?template=feature_request.yml). Ideas that need an account, a server or analytics won't fit the app.
 - **Star the repo.** It helps other people find a private alcohol tracker.
 
 ## Ground rules

@@ -15,14 +15,13 @@ struct SettingsView: View {
     @State private var backup: BackupDocument?
     @State private var alert: String?
 
-    static let sourceURL = URL(string: "https://github.com/dudo50/pourless")!
+    static let sourceURL = URL(string: "https://github.com/Open-App-Studio/pourless")!
 
     var body: some View {
         @Bindable var settings = settings
         NavigationStack {
             Form {
                 reminderSection
-                liveTallySection
 
                 Section {
                     Toggle("Track drink types", isOn: $settings.trackDrinkTypes)
@@ -176,45 +175,6 @@ struct SettingsView: View {
             }
             .alert(Text(verbatim: alert ?? ""), isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } })) {
                 Button("OK", role: .cancel) {}
-            }
-        }
-    }
-
-    /// From iOS 26 the tally pops up with the reminder, so it needs the reminder on.
-    private var liveTallySection: some View {
-        let popsUp = LiveTally.popsUpWithReminder
-        return Section {
-            Toggle(isOn: Binding(
-                get: { settings.liveTally },
-                set: { on in
-                    if !on {
-                        Task { await LiveTally.shared.turnOff() }
-                    } else if !LiveTally.shared.turnOn() {
-                        router.showToast(String(localized: "Live Activities are turned off for Pourless in iOS Settings."))
-                    }
-                }
-            )) {
-                if popsUp {
-                    Text("Pop up with reminder")
-                } else {
-                    Text("Show on Lock Screen")
-                }
-            }
-            .disabled(popsUp && !settings.reminderEnabled)
-        } header: {
-            Text("Live tally")
-        } footer: {
-            if !popsUp {
-                Text("Add drinks from the Lock Screen or a paired Apple Watch, without opening the app.")
-            } else if settings.reminderEnabled {
-                // iPhone SE, 11–14 and 16e have no Dynamic Island: the tally shows as a banner instead.
-                if DeviceTraits.hasDynamicIsland {
-                    Text("When your reminder arrives, a live tally opens in the Dynamic Island and stays on the Lock Screen, so you can add drinks without opening the app.")
-                } else {
-                    Text("When your reminder arrives, a live tally appears at the top of the screen and stays on the Lock Screen, so you can add drinks without opening the app.")
-                }
-            } else {
-                Text("Turn on the daily reminder first. The live tally pops up with it.")
             }
         }
     }

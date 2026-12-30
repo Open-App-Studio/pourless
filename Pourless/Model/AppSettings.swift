@@ -30,8 +30,6 @@ final class AppSettings {
     var trackDrinkTypes: Bool { didSet { save(trackDrinkTypes, .trackDrinkTypes); if ready { AppServices.refresh() } } }
     /// Off: the note field is hidden when logging a day. Notes already written are kept.
     var showNotes: Bool { didSet { save(showNotes, .showNotes) } }
-    /// On: today's tally is kept on the Lock Screen and in the Dynamic Island.
-    var liveTally: Bool { didSet { save(liveTally, .liveTally) } }
 
     /// Drinks per week; 0 turns the goal off.
     var weeklyLimit: Int { didSet { save(weeklyLimit, .weeklyLimit) } }
@@ -45,6 +43,8 @@ final class AppSettings {
         }
     }
     var hasOnboarded: Bool { didSet { save(hasOnboarded, .hasOnboarded) } }
+    /// The day the app was first opened. Days before it weren't missed, so the app doesn't ask about them.
+    let firstOpened: DayKey
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -59,7 +59,6 @@ final class AppSettings {
             Key.quickAddType.rawValue: DrinkType.beer.rawValue,
             Key.trackDrinkTypes.rawValue: true,
             Key.showNotes.rawValue: true,
-            Key.liveTally.rawValue: false,
             Key.weeklyLimit.rawValue: 0,
             Key.dryDaysGoal.rawValue: 0,
             Key.allowDeviceBackup.rawValue: false,
@@ -75,11 +74,16 @@ final class AppSettings {
         quickAddType = DrinkType(rawValue: defaults.string(forKey: Key.quickAddType.rawValue) ?? "") ?? .beer
         trackDrinkTypes = defaults.bool(forKey: Key.trackDrinkTypes.rawValue)
         showNotes = defaults.bool(forKey: Key.showNotes.rawValue)
-        liveTally = defaults.bool(forKey: Key.liveTally.rawValue)
         weeklyLimit = defaults.integer(forKey: Key.weeklyLimit.rawValue)
         dryDaysGoal = defaults.integer(forKey: Key.dryDaysGoal.rawValue)
         allowDeviceBackup = defaults.bool(forKey: Key.allowDeviceBackup.rawValue)
         hasOnboarded = defaults.bool(forKey: Key.hasOnboarded.rawValue)
+        if let day = defaults.string(forKey: Key.firstOpened.rawValue).flatMap(DayKey.init(string:)) {
+            firstOpened = day
+        } else {
+            firstOpened = .today
+            defaults.set(firstOpened.string, forKey: Key.firstOpened.rawValue)
+        }
         if moderateMax <= lightMax { moderateMax = lightMax + 1 }
         ready = true
     }
@@ -113,7 +117,7 @@ final class AppSettings {
 
     private enum Key: String {
         case reminderEnabled, reminderMinutes, reminderSkipLogged
-        case palette, lightMax, moderateMax, weekStart, quickAddType, trackDrinkTypes, showNotes, liveTally
-        case weeklyLimit, dryDaysGoal, allowDeviceBackup, hasOnboarded
+        case palette, lightMax, moderateMax, weekStart, quickAddType, trackDrinkTypes, showNotes
+        case weeklyLimit, dryDaysGoal, allowDeviceBackup, hasOnboarded, firstOpened
     }
 }

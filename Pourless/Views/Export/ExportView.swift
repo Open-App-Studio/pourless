@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Builds a recap image of a month or a year and lets the user share or save it.
+/// Builds a recap image of a month or a year and lets the user share it.
+/// The share sheet also saves it to Photos, which needs the add-only photo permission text in the build settings.
 struct ExportView: View {
     @Environment(LogStore.self) private var store
     @Environment(AppSettings.self) private var settings
@@ -14,8 +15,6 @@ struct ExportView: View {
     @State private var dark = false
     @State private var showStats = true
     @State private var image: UIImage?
-    @State private var message: String?
-    @State private var saver = PhotoSaver()
 
     init(startWithYear: Bool, month: MonthKey, year: Int) {
         _isYear = State(initialValue: startWithYear)
@@ -96,17 +95,6 @@ struct ExportView: View {
                             Label("Share image", systemImage: "square.and.arrow.up")
                         }
                         .buttonStyle(PillButtonStyle(background: Theme.accent))
-
-                        Button {
-                            saver.save(image) { ok in
-                                message = ok
-                                    ? String(localized: "Saved to Photos")
-                                    : String(localized: "Couldn't save. Allow Pourless to add photos in iOS Settings.")
-                            }
-                        } label: {
-                            Label("Save to Photos", systemImage: "photo.badge.plus")
-                        }
-                        .buttonStyle(PillButtonStyle(background: Color.primary.opacity(0.08), foreground: .primary))
                     }
 
                     Text("The image is made on your iPhone. Nothing is uploaded.")
@@ -125,17 +113,6 @@ struct ExportView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .overlay(alignment: .top) {
-                if let message {
-                    ToastView(text: message)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                        .task {
-                            try? await Task.sleep(for: .seconds(2.4))
-                            self.message = nil
-                        }
-                }
-            }
-            .animation(.spring(duration: 0.35), value: message)
             .task(id: config) { render(today: today) }
         }
     }
@@ -155,23 +132,5 @@ struct ExportView: View {
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         image = renderer.uiImage
-    }
-}
-
-/// Saves an image to the photo library (add-only permission).
-final class PhotoSaver: NSObject {
-    private var completion: ((Bool) -> Void)?
-
-    func save(_ image: UIImage, completion: @escaping (Bool) -> Void) {
-        self.completion = completion
-        UIImageWriteToSavedPhotosAlbum(image, self, #selector(image(_:didFinishSavingWithError:contextInfo:)), nil)
-    }
-
-    @objc private func image(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
-        let ok = error == nil
-        DispatchQueue.main.async {
-            self.completion?(ok)
-            self.completion = nil
-        }
     }
 }

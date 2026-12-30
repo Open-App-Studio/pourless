@@ -107,5 +107,6 @@ struct WelcomeView: View {
             }
         }
         settings.hasOnboarded = true
+        LiveTally.shared.resume()
     }
 }

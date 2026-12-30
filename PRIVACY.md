@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: 10 December 2026_
+_Last updated: 30 December 2026_
 
 Pourless does not collect any personal data.
 
@@ -11,7 +11,7 @@ Pourless does not collect any personal data.
 - If you share a recap image or export a backup file, it goes wherever you send it.
 - If you turn on **Include in iPhone backups**, your journal becomes part of your iCloud or computer backup, which Apple or your computer handles.
 
-**Live tally.** If you turn on the live tally in Settings (**Pop up with reminder** on iOS 26 and later, **Show on Lock Screen** before that), the day's drink count and breakdown appear on your Lock Screen and, when it pops up with your reminder, in the Dynamic Island (or at the top of the screen on iPhones without one). iOS may also show them on a paired Apple Watch. Anyone who can see your Lock Screen can see that count. The app schedules and updates it on the device; no push notifications or servers are involved. Close it for the day with the ✕ on the Lock Screen, or turn it off in Settings.
+**Live tally.** On iPhones that support Live Activities, the day's drink count and breakdown appear on your Lock Screen. On iOS 26 and later this happens when your daily reminder arrives, and the count also pops up in the Dynamic Island (or at the top of the screen on iPhones without one). Before iOS 26 it happens when you open the app. iOS may also show them on a paired Apple Watch. Anyone who can see your Lock Screen can see that count. The app schedules and updates it on the device; no push notifications or servers are involved. Close it for the day with the ✕ on the Lock Screen, or turn it off completely by switching off **Live Activities** for Pourless in iOS Settings.
 
 **What the app does not do.**
 
@@ -23,7 +23,7 @@ Pourless does not collect any personal data.
 **Permissions.**
 
 - *Notifications* are used only for the daily reminder you set. They are scheduled locally on the device.
-- *Add to Photos* is used only when you tap **Save to Photos** on a recap image.
+- *Add to Photos* is used only when you save a recap image to Photos from the share sheet.
 
 **Deleting your data.** Use **Settings → Erase all entries**, or delete the app.
 

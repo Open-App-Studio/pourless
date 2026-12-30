@@ -8,6 +8,8 @@ struct TodayView: View {
     var body: some View {
         let today = router.today
         let yesterday = today.adding(days: -1)
+        // Tracking starts the day the app is first opened, or earlier if the journal does (an imported backup).
+        let trackingStart = min(settings.firstOpened, store.firstDay ?? today)
         ScrollView {
             VStack(spacing: 16) {
                 header(today)
@@ -15,7 +17,7 @@ struct TodayView: View {
                 // Phones keep the original order: today, yesterday, streak, last 7 days, goals.
                 AdaptiveColumns {
                     TodayCard(day: today)
-                    if store.entry(yesterday) == nil {
+                    if yesterday >= trackingStart, store.entry(yesterday) == nil {
                         YesterdayCard(day: yesterday)
                     }
                 } secondary: {

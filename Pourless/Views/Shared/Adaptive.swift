@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Widths that decide how screens lay out. Points, not pixels.
 ///
@@ -87,23 +86,5 @@ struct AdaptiveColumns<Primary: View, Secondary: View>: View {
         }
         .frame(maxWidth: .infinity)
         .readWidth($width)
-    }
-}
-
-/// What the screen has, for wording and sizing that depend on the model.
-enum DeviceTraits {
-    /// True on iPhones with a Dynamic Island (iPhone 14 Pro and later, iPhone
-    /// Duo). There is no public API, so this reads the safe area: the island
-    /// needs at least 51 points at the top in portrait, or on the side in
-    /// landscape. Notched iPhones have 44–50, Home-button iPhones 20.
-    @MainActor
-    static var hasDynamicIsland: Bool {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return false }
-        let windows = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first else { return false }
-        let insets = window.safeAreaInsets
-        return max(insets.top, insets.left, insets.right) >= 51
     }
 }

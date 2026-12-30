@@ -122,9 +122,10 @@ enum QuickActions {
 
 enum AppServices {
     /// Brings reminders and quick actions in line with the journal and settings.
-    static func refresh() {
+    /// `force` hands every reminder to iOS again, even if none changed.
+    static func refresh(force: Bool = false) {
         AppRouter.shared.refreshToday()
-        ReminderScheduler.shared.reschedule()
+        ReminderScheduler.shared.reschedule(force: force)
         QuickActions.install()
         LiveTally.shared.sync()
     }

@@ -5,7 +5,7 @@ import UserNotifications
 ///
 /// Reminders are scheduled one per day for the coming weeks, so a day that is
 /// already logged can be skipped. The list is rebuilt whenever the app opens,
-/// the journal changes or the reminder settings change.
+/// and when the journal or the settings change which reminders are due.
 final class ReminderScheduler {
     static let shared = ReminderScheduler()
 
@@ -17,6 +17,13 @@ final class ReminderScheduler {
     private let idPrefix = "pourless.reminder."
     private let horizon = 50
     private let center = UNUserNotificationCenter.current()
+
+    /// The reminder times that were last handed to iOS, in seconds since 1970. Stored, because
+    /// a tap on the live tally can start the app in the background just to count one drink.
+    private var scheduledTimes: [TimeInterval]? {
+        get { UserDefaults.standard.array(forKey: "scheduledReminderTimes") as? [TimeInterval] }
+        set { UserDefaults.standard.set(newValue, forKey: "scheduledReminderTimes") }
+    }
 
     func registerCategories() {
         let dry = UNNotificationAction(
@@ -72,15 +79,25 @@ final class ReminderScheduler {
         return slots
     }
 
-    /// Rebuilds pending reminders from the current settings and journal. Call on the main thread.
-    func reschedule() {
-        let logged = Set(LogStore.shared.entries.keys)
-        center.removeAllPendingNotificationRequests()
+    /// Brings pending reminders in line with the current settings and journal. Call on the main thread.
+    ///
+    /// Replacing them all keeps the part of iOS that also draws the Lock Screen and the Dynamic
+    /// Island busy, so that taps on the live tally wait. It is only done when the times
+    /// changed, or with `force` when the app opens, in case iOS dropped some.
+    func reschedule(force: Bool = false) {
         // A reminder for a day that has since been logged is no longer useful.
-        center.removeDeliveredNotifications(withIdentifiers: logged.map { idPrefix + $0.string })
+        let logged = LogStore.shared.entries.keys.map { idPrefix + $0.string }
+        center.removeDeliveredNotifications(withIdentifiers: logged)
 
+        let slots = upcomingSlots()
+        let times = slots.map(\.date.timeIntervalSince1970)
+        let now = Date().timeIntervalSince1970
+        if !force, let scheduledTimes, scheduledTimes.filter({ $0 > now }) == times { return }
+        scheduledTimes = times
+
+        center.removeAllPendingNotificationRequests()
         let calendar = Calendar.gregorianLocal
-        for (day, date) in upcomingSlots() {
+        for (day, date) in slots {
             let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let content = UNMutableNotificationContent()
             content.title = String(localized: "How was today?")

@@ -26,10 +26,17 @@ final class LiveTally {
     /// How long before the reminder a scheduled tally starts. iOS takes one to two seconds to
     /// draw it, while the notification shows at once: this way they arrive almost together.
     private let headStart: TimeInterval = 1.5
+    /// How long iOS keeps the pop-up open in the Dynamic Island. It counts from the moment the
+    /// tally starts, not from when it is drawn, and an app can't choose a longer time.
+    private let popUpLength: TimeInterval = 6
+    /// How long after a tap iOS may take to hand it to the app.
+    private let tapDelay: TimeInterval = 4
     /// Runs the work one job at a time, so overlapping refreshes can't schedule a tally twice.
     @ObservationIgnored private var queue: Task<Void, Never>?
     /// What each tally was last told to show, by activity id.
     @ObservationIgnored private var sent: [String: TallyAttributes.ContentState] = [:]
+    /// When the pop-up of a tally closes after the last tap on it, by activity id.
+    @ObservationIgnored private var renewedUntil: [String: Date] = [:]
 
     /// When the app last started a tally itself (before iOS 26), in seconds since 1970; 0 if never.
     private var startedAt: TimeInterval {
@@ -137,10 +144,10 @@ final class LiveTally {
         }
         refreshRunning()
     }
+    #endif
 
     /// Shown with the pop-up. It is silent: the reminder notification that
     /// arrives at the same moment already plays a sound.
-    @available(iOS 26.0, *)
     private static var popUpAlert: AlertConfiguration {
         AlertConfiguration(
             title: "Live tally",
@@ -148,7 +155,6 @@ final class LiveTally {
             sound: .named("silence.caf")
         )
     }
-    #endif
 
     /// Starts a tally for `day` now and then ends any other. Does nothing if iOS refuses.
     @MainActor
@@ -193,11 +199,28 @@ final class LiveTally {
             }
         }
         store.set(entry, for: day)
-        await update()
+        await update(tapped: raw)
     }
 
+    /// Whether a tap that arrives now should keep the pop-up open: it is about to close, or closed
+    /// after the tap was made. Not before that, because the island folds and unfolds each time.
+    /// False for a tally opened by hand, which stays open by itself.
+    private func needsMoreTime(_ activity: Activity<TallyAttributes>) -> Bool {
+        guard activity.activityState == .active else { return false }
+        let closes: Date
+        if let renewed = renewedUntil[activity.id] {
+            closes = renewed
+        } else if let reminder = activity.attributes.slot.split(separator: " ").last.flatMap({ TimeInterval($0) }) {
+            closes = Date(timeIntervalSince1970: reminder - headStart + popUpLength)
+        } else {
+            return false
+        }
+        return (-tapDelay ..< popUpLength / 2).contains(closes.timeIntervalSinceNow)
+    }
+
+    /// `tapped` is the day whose − or + was just pressed, if that is why the tallies change.
     @MainActor
-    private func update() async {
+    private func update(tapped: String? = nil) async {
         let now = Date()
         for activity in Activity<TallyAttributes>.activities {
             guard let day = DayKey(string: activity.attributes.day),
@@ -211,7 +234,14 @@ final class LiveTally {
             let state = Self.state(for: day)
             guard state != (sent[activity.id] ?? activity.content.state) else { continue }
             sent[activity.id] = state
-            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
+            let content = ActivityContent(state: state, staleDate: activity.content.staleDate)
+            if activity.attributes.day == tapped, needsMoreTime(activity) {
+                // Alerting again gives the pop-up its full time; otherwise it closes between two taps.
+                renewedUntil[activity.id] = Date().addingTimeInterval(popUpLength)
+                await activity.update(content, alertConfiguration: Self.popUpAlert)
+            } else {
+                await activity.update(content)
+            }
         }
         refreshRunning()
     }

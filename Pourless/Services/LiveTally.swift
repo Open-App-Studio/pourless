@@ -23,8 +23,13 @@ final class LiveTally {
     private let lifetime: TimeInterval = 8 * 60 * 60
     /// Reminders ahead that get a scheduled tally, so it still pops up on days the app isn't opened.
     private let scheduledAhead = 3
+    /// How long before the reminder a scheduled tally starts. iOS takes one to two seconds to
+    /// draw it, while the notification shows at once: this way they arrive almost together.
+    private let headStart: TimeInterval = 1.5
     /// Runs the work one job at a time, so overlapping refreshes can't schedule a tally twice.
     @ObservationIgnored private var queue: Task<Void, Never>?
+    /// What each tally was last told to show, by activity id.
+    @ObservationIgnored private var sent: [String: TallyAttributes.ContentState] = [:]
 
     /// When the app last started a tally itself (before iOS 26), in seconds since 1970; 0 if never.
     private var startedAt: TimeInterval {
@@ -124,7 +129,7 @@ final class LiveTally {
                     pushType: nil,
                     style: .standard,
                     alertConfiguration: Self.popUpAlert,
-                    start: slot.date
+                    start: max(slot.date.addingTimeInterval(-headStart), Date().addingTimeInterval(1))
                 )
             } catch {
                 break // iOS limits how many can wait; the rest get scheduled on a later refresh.
@@ -201,8 +206,12 @@ final class LiveTally {
                 await activity.end(nil, dismissalPolicy: .immediate)
                 continue
             }
-            let content = ActivityContent(state: Self.state(for: day), staleDate: activity.content.staleDate)
-            await activity.update(content)
+            // Every update makes iOS draw the tally again, so taps pile up if tallies that
+            // didn't change (the ones waiting for the coming days) are updated as well.
+            let state = Self.state(for: day)
+            guard state != (sent[activity.id] ?? activity.content.state) else { continue }
+            sent[activity.id] = state
+            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
         }
         refreshRunning()
     }

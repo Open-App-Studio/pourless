@@ -16,7 +16,7 @@ struct PourlessApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                AppServices.refresh()
+                AppServices.refresh(force: true)
                 LiveTally.shared.resume()
             }
         }

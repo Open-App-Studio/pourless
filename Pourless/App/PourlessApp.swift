@@ -29,7 +29,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         ReminderScheduler.shared.registerCategories()
         LogStore.shared.setDeviceBackupAllowed(AppSettings.shared.allowDeviceBackup)
         LogStore.shared.onChange = { AppServices.refresh() }
-        TallyDrawing.observe()
         LiveTally.shared.followPopUps()
         #if DEBUG
         DebugLaunch.apply()

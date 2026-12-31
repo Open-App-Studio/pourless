@@ -28,7 +28,7 @@ struct TallyLiveActivity: Widget {
     /// The app icon on the left and the count on the right, in every size, so
     /// the island grows and shrinks without things trading places.
     static func island(_ context: ActivityViewContext<TallyAttributes>) -> DynamicIsland {
-        TallyDrawing.announce()
+        TallyDrawing.record(context.attributes)
         let state = context.state
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
@@ -58,14 +58,30 @@ struct TallyLiveActivity: Widget {
                 .padding(.top, 6)
             }
         } compactLeading: {
-            TallyIcon(size: 24)
+            // As wide as the count, so the island stays centered on the camera.
+            CompactSide(camera: .trailing) { TallyIcon(size: 20).frame(width: 22) }
         } compactTrailing: {
-            CountBadge(state: state, size: 24, fontScale: 0.6)
+            CompactSide(camera: .leading) { CountBadge(state: state, size: 22, fontScale: 0.6) }
         } minimal: {
             // Next to another app's Live Activity there is only room for one: the count says more.
             CountBadge(state: state, size: 24, fontScale: 0.6)
         }
         .keylineTint(Color(hex: state.tint))
+    }
+}
+
+/// One side of the compact island. iOS cuts off whatever reaches into the rounded end or under the
+/// camera, so the content is small enough for the end and keeps a gap to the camera. Where the
+/// island is narrow, in landscape and on iPhone Duo, there is only room for the content itself.
+private struct CompactSide<Content: View>: View {
+    let camera: Edge.Set
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            content.padding(camera, 8)
+            content
+        }
     }
 }
 

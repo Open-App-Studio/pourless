@@ -1,7 +1,6 @@
 import ActivityKit
 import Foundation
 import Observation
-import UIKit
 
 /// Starts, schedules, updates and ends the Live Activity that counts drinks
 /// from the Lock Screen and the Dynamic Island. Nothing is sent to a server:
@@ -24,25 +23,10 @@ final class LiveTally {
     private let lifetime: TimeInterval = 8 * 60 * 60
     /// Reminders ahead that get a scheduled tally, so it still pops up on days the app isn't opened.
     private let scheduledAhead = 3
-    /// How long iOS keeps the pop-up open in the Dynamic Island. It counts from the moment the
-    /// tally starts, not from when it is drawn, and an app can't choose a longer time.
-    private let popUpLength: TimeInterval = 6
-    /// A tally drawn later than this after its start gets the full pop-up time again.
-    private let slowDrawing: TimeInterval = 2
-    /// How long after the start the app waits for the tally to be drawn.
-    private let longestDrawing: TimeInterval = 15
-    /// About how long iOS takes to launch the app when a tally starts.
-    private let launchTime: TimeInterval = 1.5
-    /// How long after a tap iOS may take to hand it to the app.
-    private let tapDelay: TimeInterval = 4
     /// Runs the work one job at a time, so overlapping refreshes can't schedule a tally twice.
     @ObservationIgnored private var queue: Task<Void, Never>?
     /// What each tally was last told to show, by activity id.
     @ObservationIgnored private var sent: [String: TallyAttributes.ContentState] = [:]
-    /// When the pop-up of a tally closes, by activity id.
-    @ObservationIgnored private var openUntil: [String: Date] = [:]
-    /// Tallies whose start the app is waiting for, by activity id.
-    @ObservationIgnored private var followed: Set<String> = []
 
     /// When the app last started a tally itself (before iOS 26), in seconds since 1970; 0 if never.
     private var startedAt: TimeInterval {
@@ -148,7 +132,6 @@ final class LiveTally {
                 break // iOS limits how many can wait; the rest get scheduled on a later refresh.
             }
         }
-        followPopUps()
         refreshRunning()
     }
     #endif
@@ -206,70 +189,11 @@ final class LiveTally {
             }
         }
         store.set(entry, for: day)
-        await update(tapped: raw)
-    }
-
-    /// Whether a tap that arrives now should keep the pop-up open: it is about to close, or closed
-    /// after the tap was made. Not before that, because the island folds and unfolds each time.
-    /// False for a tally opened by hand, which stays open by itself.
-    private func needsMoreTime(_ activity: Activity<TallyAttributes>) -> Bool {
-        guard activity.activityState == .active else { return false }
-        guard let closes = openUntil[activity.id] ?? activity.attributes.popUpStart?.addingTimeInterval(popUpLength) else { return false }
-        return (-tapDelay ..< popUpLength / 2).contains(closes.timeIntervalSinceNow)
-    }
-
-    /// Follows the scheduled tallies, so the pop-up gets its full time even if drawing takes long.
-    ///
-    /// iOS counts that time from the start, and drawing the first tally of the day can take most of
-    /// it. It also wakes the app, or launches it, as a scheduled tally starts. The app then stays
-    /// awake until the extension draws, and asks for the pop-up again if that took long. Once the
-    /// pop-up is on screen the app leaves it alone, because the island would fold and unfold.
-    @MainActor
-    func followPopUps() {
-        for activity in Activity<TallyAttributes>.activities where !followed.contains(activity.id) {
-            guard let planned = activity.attributes.popUpStart else { continue }
-            followed.insert(activity.id)
-            // In the background the app gets little processor time, and every tenth of a second counts here.
-            Task(priority: .userInitiated) { @MainActor in
-                // iOS can start a tally a few seconds late. One that is active by now is why the app was launched.
-                var start = max(planned, Date().addingTimeInterval(-launchTime))
-                if activity.activityState != .active {
-                    // One whose reminder moved or went away ends without ever becoming active.
-                    for await state in activity.activityStateUpdates where [.active, .ended, .dismissed].contains(state) { break }
-                    start = Date()
-                }
-                await waitForDrawing(of: activity, planned: planned, start: start)
-            }
-        }
+        await update()
     }
 
     @MainActor
-    private func waitForDrawing(of activity: Activity<TallyAttributes>, planned: Date, start: Date) async {
-        guard activity.activityState == .active, Date() < planned.addingTimeInterval(longestDrawing) else { return }
-        var drawn = TallyDrawing.time ?? .distantPast
-        let isOnScreen = drawn >= planned
-        openUntil[activity.id] = (isOnScreen ? drawn : start).addingTimeInterval(popUpLength)
-        guard !isOnScreen else { return }
-        var awake = UIBackgroundTaskIdentifier.invalid
-        awake = UIApplication.shared.beginBackgroundTask(withName: "Live tally") {
-            UIApplication.shared.endBackgroundTask(awake)
-            awake = .invalid
-        }
-        defer { UIApplication.shared.endBackgroundTask(awake) }
-        while drawn < planned {
-            guard Date() < planned.addingTimeInterval(longestDrawing) else { return }
-            try? await Task.sleep(for: .milliseconds(50))
-            drawn = TallyDrawing.time ?? .distantPast
-        }
-        guard drawn > start.addingTimeInterval(slowDrawing), activity.activityState == .active,
-              UIApplication.shared.applicationState == .background else { return }
-        openUntil[activity.id] = Date().addingTimeInterval(popUpLength)
-        await activity.update(activity.content, alertConfiguration: Self.popUpAlert)
-    }
-
-    /// `tapped` is the day whose − or + was just pressed, if that is why the tallies change.
-    @MainActor
-    private func update(tapped: String? = nil) async {
+    private func update() async {
         let now = Date()
         for activity in Activity<TallyAttributes>.activities {
             guard let day = DayKey(string: activity.attributes.day),
@@ -283,14 +207,7 @@ final class LiveTally {
             let state = Self.state(for: day)
             guard state != (sent[activity.id] ?? activity.content.state) else { continue }
             sent[activity.id] = state
-            let content = ActivityContent(state: state, staleDate: activity.content.staleDate)
-            if activity.attributes.day == tapped, needsMoreTime(activity) {
-                // Alerting again gives the pop-up its full time; otherwise it closes between two taps.
-                openUntil[activity.id] = Date().addingTimeInterval(popUpLength)
-                await activity.update(content, alertConfiguration: Self.popUpAlert)
-            } else {
-                await activity.update(content)
-            }
+            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
         }
         refreshRunning()
     }

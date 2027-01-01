@@ -28,7 +28,6 @@ struct TallyLiveActivity: Widget {
     /// The app icon on the left and the count on the right, in every size, so
     /// the island grows and shrinks without things trading places.
     static func island(_ context: ActivityViewContext<TallyAttributes>) -> DynamicIsland {
-        TallyDrawing.record(context.attributes)
         let state = context.state
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
@@ -59,9 +58,9 @@ struct TallyLiveActivity: Widget {
             }
         } compactLeading: {
             // As wide as the count, so the island stays centered on the camera.
-            CompactSide(camera: .trailing) { TallyIcon(size: 20).frame(width: 22) }
+            TallyIcon(size: 20).frame(width: 22).cameraGap(.trailing)
         } compactTrailing: {
-            CompactSide(camera: .leading) { CountBadge(state: state, size: 22, fontScale: 0.6) }
+            CountBadge(state: state, size: 22, fontScale: 0.6).cameraGap(.leading)
         } minimal: {
             // Next to another app's Live Activity there is only room for one: the count says more.
             CountBadge(state: state, size: 24, fontScale: 0.6)
@@ -70,20 +69,32 @@ struct TallyLiveActivity: Widget {
     }
 }
 
-/// One side of the compact island. iOS cuts off whatever reaches into the rounded end or under the
-/// camera, so the content is small enough for the end and keeps a gap to the camera. Where the
-/// island is narrow, in landscape and on iPhone Duo, there is only room for the content itself.
-private struct CompactSide<Content: View>: View {
-    let camera: Edge.Set
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            content.padding(camera, 8)
-            content
+private extension View {
+    @ViewBuilder
+    func cameraGap(_ edge: Edge.Set) -> some View {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            modifier(CameraGap(edge: edge))
+        } else {
+            padding(edge, 3)
         }
+        #else
+        padding(edge, 3)
+        #endif
     }
 }
+
+#if compiler(>=6.4)
+@available(iOS 27.0, *)
+private struct CameraGap: ViewModifier {
+    let edge: Edge.Set
+    @Environment(\.isDynamicIslandLimitedInWidth) private var isLimited
+
+    func body(content: Content) -> some View {
+        content.padding(edge, isLimited ? 0 : 3)
+    }
+}
+#endif
 
 /// The Lock Screen layout, or the small one for the Apple Watch Smart Stack.
 private struct FamilyTally: View {
@@ -168,8 +179,11 @@ private struct CountBadge: View {
         Text(state.total, format: .number)
             .font(.system(size: size * fontScale, weight: .bold, design: .rounded))
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .foregroundStyle(Color(hex: state.onTint))
             .contentTransition(.numericText())
+            .padding(.horizontal, 1)
             .frame(width: size, height: size)
             .background(Color(hex: state.tint), in: Circle())
             .accessibilityLabel(Text(verbatim: state.totalText))

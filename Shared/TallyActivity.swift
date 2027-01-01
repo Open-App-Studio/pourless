@@ -1,7 +1,6 @@
 import ActivityKit
 import AppIntents
 import Foundation
-import notify
 
 // Compiled into both the app and the widget extension.
 //
@@ -38,40 +37,12 @@ struct TallyAttributes: ActivityAttributes {
     /// How long before the reminder a scheduled tally starts. iOS takes one to two seconds to
     /// draw it, while the notification shows at once: this way they arrive almost together.
     static let headStart: TimeInterval = 1.5
-
-    /// When this tally is due to pop up; nil for one started straight away.
-    var popUpStart: Date? {
-        slot.split(separator: " ").last.flatMap { TimeInterval($0) }
-            .map { Date(timeIntervalSince1970: $0 - Self.headStart) }
-    }
 }
 
 enum TallyButton {
     /// A drink with no type, for people who only count the total.
     static let any = "any"
     static let removeKey = "remove"
-}
-
-/// When the extension first drew the latest pop-up. The time is kept with a Darwin notification
-/// name: it stays on the iPhone, and the app can still read it if iOS launches it after the drawing.
-enum TallyDrawing {
-    private static let token: Int32 = {
-        var token: Int32 = 0
-        notify_register_check("io.github.dudo50.pourless.tally-drawing", &token)
-        return token
-    }()
-
-    static var time: Date? {
-        var milliseconds: UInt64 = 0
-        notify_get_state(token, &milliseconds)
-        return milliseconds == 0 ? nil : Date(timeIntervalSince1970: TimeInterval(milliseconds) / 1000)
-    }
-
-    /// Called by the extension each time it draws a tally.
-    static func record(_ tally: TallyAttributes) {
-        guard let start = tally.popUpStart, (time ?? .distantPast) < start else { return }
-        notify_set_state(token, UInt64(Date().timeIntervalSince1970 * 1000))
-    }
 }
 
 /// Adds or removes one drink from the tally.
